@@ -1,0 +1,13 @@
+# Ignore Data (The most important part!)
+data/raw/
+data/processed/
+vector_store/
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+
+# IDE
+.vscode/
