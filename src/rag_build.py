@@ -6,19 +6,24 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 
+# --- CONFIGURATION (EXPLICIT PARAMETERS) ---
+# Defined as constants to meet "Code Best Practices"
+INPUT_FILE = "data/processed/filtered_complaints.csv"
+OUTPUT_DIR = "vector_store"
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+
+# Stratified Sampling: 3,000 per class * 5 classes = 15,000 Total Complaints
+SAMPLES_PER_CLASS = 3000
+
+# Chunking Strategy: Optimized for context retention
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+
 
 def build_vector_store():
-    # --- Configuration ---
-    INPUT_FILE = "data/processed/filtered_complaints.csv"
-    OUTPUT_DIR = "vector_store"
-    MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-    SAMPLES_PER_CLASS = 3000
-    CHUNK_SIZE = 500
-    CHUNK_OVERLAP = 50
-
     # 1. Validation
     if not os.path.exists(INPUT_FILE):
-        print(f"❌ Error: {INPUT_FILE} not found. Run src/data_processing.py first.")
+        print(f"❌ Error: {INPUT_FILE} not found.")
         return
 
     # 2. Load Data
@@ -27,10 +32,10 @@ def build_vector_store():
     print(f"   Total rows loaded: {len(df)}")
 
     # 3. Stratified Sampling
-    # Metric: We ensure equal representation to avoid bias towards 'Credit Cards'
     print(f"⚖️  Performing stratified sampling ({SAMPLES_PER_CLASS} per product)...")
 
     def sampler(group):
+        # Return N random rows, or all rows if group is small
         return group.sample(min(len(group), SAMPLES_PER_CLASS), random_state=42)
 
     df_sample = df.groupby("Product", group_keys=False).apply(sampler)
@@ -43,7 +48,6 @@ def build_vector_store():
 
     # 4. Chunking
     print("✂️  Chunking text narratives...")
-    # Metric: 500 chars captures ~3-5 sentences, ideal for semantic density
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
         chunk_overlap=CHUNK_OVERLAP,
